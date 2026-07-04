@@ -1,0 +1,77 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String        @id @default(uuid())
+  email        String        @unique
+  passwordHash String
+  role         String        // "EMPLOYER" or "CANDIDATE"
+  createdAt    DateTime      @default(now())
+  updatedAt    DateTime      @updatedAt
+  profile      Profile?
+  jobs         Job[]         // Created by Employer
+  applications Application[] // Submitted by Candidate
+}
+
+model Profile {
+  id             String   @id @default(uuid())
+  userId         String   @unique
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  fullName       String
+  title          String?  // e.g., "Full Stack Developer"
+  bio            String?
+  skills         String?  // Comma-separated list
+  resumePath     String?  // Path to candidate's uploaded resume
+  companyName    String?  // For employers
+  companyWebsite String?  // For employers
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+}
+
+model Job {
+  id              String        @id @default(uuid())
+  title           String
+  description     String
+  requirements    String
+  benefits        String?
+  location        String        // e.g. "Remote", "New York, NY"
+  salaryRange     String        // e.g. "$120,000 - $150,000"
+  jobType         String        // "FULL_TIME" | "PART_TIME" | "CONTRACT" | "INTERNSHIP" | "REMOTE"
+  experienceLevel String        // "Entry" | "Mid" | "Senior" | "Lead"
+  companyName     String
+  employerId      String
+  employer        User          @relation(fields: [employerId], references: [id], onDelete: Cascade)
+  applications    Application[]
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+}
+
+model Application {
+  id          String   @id @default(uuid())
+  jobId       String
+  job         Job      @relation(fields: [jobId], references: [id], onDelete: Cascade)
+  candidateId String
+  candidate   User     @relation(fields: [candidateId], references: [id], onDelete: Cascade)
+  coverLetter String
+  resumePath  String   // Path to uploaded resume
+  status      String   @default("PENDING") // "PENDING" | "SHORTLISTED" | "REJECTED" | "INTERVIEWING"
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model EmailLog {
+  id        String   @id @default(uuid())
+  to        String
+  subject   String
+  body      String
+  sentAt    DateTime @default(now())
+}
